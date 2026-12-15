@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import LogementsGrid from "./LogementsGrid";
 import AddPropertyForm from "../AddPropertyForm";
+import AgentsMenageManager from "./AgentsMenageManager";
 
 export default async function LogementsPage() {
   const supabase = createClient();
@@ -11,7 +12,13 @@ export default async function LogementsPage() {
 
   const { data: properties, error } = await supabase
     .from("properties")
-    .select("id, nom, actif, ical_url, code_logement, demande_avis")
+    .select("id, nom, actif, ical_url, code_logement, demande_avis, agent_menage_id")
+    .eq("host_id", user!.id)
+    .order("nom");
+
+  const { data: agents } = await supabase
+    .from("agents_menage")
+    .select("id, nom, telephone_whatsapp, actif")
     .eq("host_id", user!.id)
     .order("nom");
 
@@ -26,8 +33,9 @@ export default async function LogementsPage() {
         Connectez un calendrier et activez LÉO pour chaque logement.
       </p>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-col gap-4">
         <AddPropertyForm />
+        <AgentsMenageManager initialAgents={agents ?? []} />
       </div>
 
       {error && (
@@ -48,7 +56,7 @@ export default async function LogementsPage() {
       )}
 
       {properties && properties.length > 0 && (
-        <LogementsGrid properties={properties} />
+        <LogementsGrid properties={properties} agents={agents ?? []} />
       )}
     </div>
   );

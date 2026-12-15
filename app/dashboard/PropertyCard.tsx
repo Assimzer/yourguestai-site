@@ -11,7 +11,10 @@ type Property = {
   ical_url: string | null;
   code_logement: string | null;
   demande_avis: boolean;
+  agent_menage_id: string | null;
 };
+
+type Agent = { id: string; nom: string; telephone_whatsapp: string; actif: boolean };
 
 type GuideView = { view_count: number; last_viewed_at: string };
 
@@ -29,6 +32,7 @@ export default function PropertyCard({
   property,
   messageCount = null,
   guideView = null,
+  agents = [],
 }: {
   property: Property;
   // Passe par le parent (un seul fetch groupe via /api/messages) plutot que
@@ -37,6 +41,7 @@ export default function PropertyCard({
   // des 5-6 logements charges en meme temps).
   messageCount?: number | null;
   guideView?: GuideView | null;
+  agents?: Agent[];
 }) {
   const router = useRouter();
   const [actif, setActif] = useState(property.actif);
@@ -61,6 +66,8 @@ export default function PropertyCard({
   const [regenerating, setRegenerating] = useState(false);
   const [confirmingRegenerate, setConfirmingRegenerate] = useState(false);
   const [regenerateError, setRegenerateError] = useState<string | null>(null);
+  const [agentMenageId, setAgentMenageId] = useState(property.agent_menage_id);
+  const [savingAgent, setSavingAgent] = useState(false);
 
   // Meme numero WhatsApp que WhatsappQrCard.tsx : un seul numero pour tous
   // les logements, le voyageur est identifie via le code_logement pre-rempli
@@ -150,6 +157,22 @@ export default function PropertyCard({
 
     if (!res.ok) setDemandeAvis(demandeAvis); // rollback si echec
     setTogglingAvis(false);
+  }
+
+  async function handleAssignAgent(e: React.ChangeEvent<HTMLSelectElement>) {
+    const next = e.target.value || null;
+    const previous = agentMenageId;
+    setAgentMenageId(next);
+    setSavingAgent(true);
+
+    const res = await fetch("/api/assign-agent-menage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ property_id: property.id, agent_menage_id: next }),
+    });
+
+    if (!res.ok) setAgentMenageId(previous); // rollback si echec
+    setSavingAgent(false);
   }
 
   async function handleIcalSubmit(e: React.FormEvent) {
@@ -364,6 +387,28 @@ export default function PropertyCard({
         </div>
         {icalSaved && <p className="text-xs text-ok">Calendrier connecté.</p>}
       </form>
+
+      <label className="mt-4 flex flex-col gap-1">
+        <span className="text-xs text-mist-400">
+          🧹 Agent de ménage assigné
+        </span>
+        <select
+          value={agentMenageId ?? ""}
+          onChange={handleAssignAgent}
+          disabled={savingAgent}
+          className="rounded-lg border border-night-600 bg-night-800 px-3 py-2 text-sm text-white disabled:opacity-60"
+        >
+          <option value="">Aucun</option>
+          {agents
+            .filter((a) => a.actif || a.id === agentMenageId)
+            .map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nom}
+                {!a.actif ? " (inactif)" : ""}
+              </option>
+            ))}
+        </select>
+      </label>
 
       <div className="mt-4 flex gap-2 border-t border-night-700 pt-4">
         <Link
