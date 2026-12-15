@@ -135,9 +135,13 @@ export default function AgentsMenageManager({
                 required
                 value={telephone}
                 onChange={(e) => setTelephone(e.target.value)}
-                placeholder="Numéro WhatsApp (ex: 0612345678)"
+                placeholder="Format international, ex: 33612345678"
                 className="rounded-lg border border-night-600 bg-night-800 px-3 py-2 text-sm text-white placeholder:text-mist-500"
               />
+              <p className="text-xs text-mist-500">
+                Indicatif pays + numéro, sans espace ni « + » (ex: 33612345678
+                pour la France).
+              </p>
               {error && <p className="text-xs text-warn">{error}</p>}
               <div className="flex gap-2">
                 <button
