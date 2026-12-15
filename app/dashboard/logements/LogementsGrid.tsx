@@ -10,11 +10,20 @@ type Property = {
   ical_url: string | null;
   code_logement: string | null;
   demande_avis: boolean;
+  agent_menage_id: string | null;
 };
+
+type Agent = { id: string; nom: string; telephone_whatsapp: string; actif: boolean };
 
 type GuideView = { view_count: number; last_viewed_at: string };
 
-export default function LogementsGrid({ properties }: { properties: Property[] }) {
+export default function LogementsGrid({
+  properties,
+  agents,
+}: {
+  properties: Property[];
+  agents: Agent[];
+}) {
   // Un seul fetch groupe pour tous les logements, plutot qu'un appel
   // /api/message-stats par carte (qui multipliait les requetes Airtable et
   // finissait par declencher un 429 RATE_LIMIT_REACHED cote n8n).
@@ -63,6 +72,7 @@ export default function LogementsGrid({ properties }: { properties: Property[] }
           property={p}
           messageCount={countsByLogement[p.nom] ?? null}
           guideView={viewsByProperty[p.id] ?? null}
+          agents={agents}
         />
       ))}
     </div>
