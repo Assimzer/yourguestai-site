@@ -80,6 +80,18 @@ export async function GET(
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Cache-Control": "no-store",
+      "Content-Disposition": `inline; filename="${token}.ics"`,
     },
   });
+}
+
+// Certains clients (dont Outlook) envoient d'abord une requete HEAD pour
+// verifier que l'URL existe avant de s'abonner ; sans handler explicite,
+// Next.js renvoie 405 sur HEAD et l'abonnement echoue silencieusement.
+export async function HEAD(
+  request: Request,
+  context: { params: { token: string } }
+) {
+  const res = await GET(request, context);
+  return new Response(null, { status: res.status, headers: res.headers });
 }
