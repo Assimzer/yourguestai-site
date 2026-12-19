@@ -29,12 +29,18 @@ export async function getReservationsData(
   supabase: SupabaseClient<any, "public", any>,
   _userId: string
 ): Promise<Result> {
+  // "Prochaines arrivees et departs" : on exclut les sejours deja termines
+  // (date_fin avant aujourd'hui) pour que le mois en cours apparaisse en
+  // tete de liste plutot que d'anciennes reservations de test/passees.
+  const today = new Date().toISOString().slice(0, 10);
+
   const { data, error } = await supabase
     .from("reservations")
     .select(
       "id, cle_unique, nom_voyageur, telephone_voyageur, date_debut, date_fin, logement_id, properties(nom)"
     )
-    .order("date_debut", { ascending: false });
+    .gte("date_fin", today)
+    .order("date_debut", { ascending: true });
 
   if (error) {
     return {
