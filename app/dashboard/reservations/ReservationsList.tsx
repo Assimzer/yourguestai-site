@@ -12,6 +12,7 @@ type Reservation = {
   telephone_voyageur: string;
   date_debut: string;
   date_fin: string;
+  nombre_personnes: number | null;
 };
 
 function formatDate(iso: string) {
@@ -67,6 +68,7 @@ export default function ReservationsList({
   const [newTelephone, setNewTelephone] = useState("");
   const [newDateDebut, setNewDateDebut] = useState("");
   const [newDateFin, setNewDateFin] = useState("");
+  const [newNombrePersonnes, setNewNombrePersonnes] = useState("");
 
   async function createReservation(e: FormEvent) {
     e.preventDefault();
@@ -82,6 +84,7 @@ export default function ReservationsList({
           telephone_voyageur: newTelephone,
           date_debut: newDateDebut,
           date_fin: newDateFin,
+          nombre_personnes: newNombrePersonnes ? Number(newNombrePersonnes) : null,
         }),
       });
       const data = await res.json();
@@ -91,6 +94,7 @@ export default function ReservationsList({
       setNewTelephone("");
       setNewDateDebut("");
       setNewDateFin("");
+      setNewNombrePersonnes("");
       setShowCreateForm(false);
       await load();
     } catch (e) {
@@ -128,6 +132,12 @@ export default function ReservationsList({
     await updateReservation(r, { nom_voyageur: nom });
   }
 
+  async function updateNombrePersonnes(r: Reservation, value: string) {
+    const nombre = value === "" ? null : Math.max(1, Math.trunc(Number(value)));
+    if (nombre === r.nombre_personnes) return;
+    await updateReservation(r, { nombre_personnes: nombre });
+  }
+
   async function updateDateDebut(r: Reservation, dateDebut: string) {
     if (!dateDebut || dateDebut === r.date_debut.slice(0, 10)) return;
     if (dateDebut > r.date_fin.slice(0, 10)) {
@@ -150,7 +160,9 @@ export default function ReservationsList({
 
   async function updateReservation(
     r: Reservation,
-    patch: Partial<Pick<Reservation, "nom_voyageur" | "date_debut" | "date_fin">>
+    patch: Partial<
+      Pick<Reservation, "nom_voyageur" | "date_debut" | "date_fin" | "nombre_personnes">
+    >
   ) {
     setReservations((prev) =>
       prev.map((res) => (res.id === r.id ? { ...res, ...patch } : res))
@@ -350,6 +362,14 @@ export default function ReservationsList({
             value={newTelephone}
             onChange={(e) => setNewTelephone(e.target.value)}
             placeholder="Téléphone du voyageur (optionnel)"
+            className="rounded-lg border border-night-600 bg-night-800 px-3 py-2 text-sm text-white placeholder:text-mist-500"
+          />
+          <input
+            type="number"
+            min={1}
+            value={newNombrePersonnes}
+            onChange={(e) => setNewNombrePersonnes(e.target.value)}
+            placeholder="Nombre de personnes (optionnel)"
             className="rounded-lg border border-night-600 bg-night-800 px-3 py-2 text-sm text-white placeholder:text-mist-500"
           />
 
@@ -562,13 +582,24 @@ export default function ReservationsList({
                   </div>
                 </div>
 
-                <input
-                  type="text"
-                  defaultValue={r.nom_voyageur}
-                  placeholder="Nom du voyageur (optionnel)"
-                  onBlur={(e) => updateName(r, e.target.value)}
-                  className="mt-3 w-full rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
-                />
+                <div className="mt-3 flex gap-2">
+                  <input
+                    type="text"
+                    defaultValue={r.nom_voyageur}
+                    placeholder="Nom du voyageur (optionnel)"
+                    onBlur={(e) => updateName(r, e.target.value)}
+                    className="flex-1 rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    defaultValue={r.nombre_personnes ?? ""}
+                    placeholder="Pers."
+                    title="Nombre de personnes"
+                    onBlur={(e) => updateNombrePersonnes(r, e.target.value)}
+                    className="w-20 rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
+                  />
+                </div>
                 {savingId === r.id && (
                   <p className="mt-1.5 text-xs text-mist-500">Enregistrement…</p>
                 )}

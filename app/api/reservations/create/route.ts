@@ -7,8 +7,14 @@ export async function POST(request: Request) {
   if (isAuthError(auth)) return auth;
   const { supabase, user } = auth;
 
-  const { property_id, nom_voyageur, telephone_voyageur, date_debut, date_fin } =
-    await request.json();
+  const {
+    property_id,
+    nom_voyageur,
+    telephone_voyageur,
+    date_debut,
+    date_fin,
+    nombre_personnes,
+  } = await request.json();
 
   if (!property_id || !date_debut || !date_fin) {
     return NextResponse.json({ error: "Paramètres manquants" }, { status: 400 });
@@ -31,6 +37,10 @@ export async function POST(request: Request) {
     telephone_voyageur: telephone_voyageur || null,
     date_debut,
     date_fin,
+    nombre_personnes:
+      typeof nombre_personnes === "number" && nombre_personnes > 0
+        ? Math.trunc(nombre_personnes)
+        : null,
     cle_unique: randomUUID(),
   });
 

@@ -6,16 +6,20 @@ export async function POST(request: Request) {
   if (isAuthError(auth)) return auth;
   const { supabase, user } = auth;
 
-  const { property_id, cle_unique, nom_voyageur, date_debut, date_fin } = await request.json();
+  const { property_id, cle_unique, nom_voyageur, date_debut, date_fin, nombre_personnes } =
+    await request.json();
 
   if (!property_id || !cle_unique) {
     return NextResponse.json({ error: "Paramètres invalides" }, { status: 400 });
   }
 
-  const update: Record<string, string> = {};
+  const update: Record<string, string | number | null> = {};
   if (typeof nom_voyageur === "string") update.nom_voyageur = nom_voyageur.trim();
   if (typeof date_debut === "string" && date_debut) update.date_debut = date_debut;
   if (typeof date_fin === "string" && date_fin) update.date_fin = date_fin;
+  if (nombre_personnes === null) update.nombre_personnes = null;
+  else if (typeof nombre_personnes === "number")
+    update.nombre_personnes = Math.trunc(nombre_personnes);
 
   if (Object.keys(update).length === 0) {
     return NextResponse.json({ error: "Aucune modification fournie" }, { status: 400 });

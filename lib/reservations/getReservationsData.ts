@@ -9,6 +9,7 @@ export type Reservation = {
   telephone_voyageur: string;
   date_debut: string;
   date_fin: string;
+  nombre_personnes: number | null;
 };
 
 type Result =
@@ -37,7 +38,7 @@ export async function getReservationsData(
   const { data, error } = await supabase
     .from("reservations")
     .select(
-      "id, cle_unique, nom_voyageur, telephone_voyageur, date_debut, date_fin, logement_id, properties(nom)"
+      "id, cle_unique, nom_voyageur, telephone_voyageur, date_debut, date_fin, nombre_personnes, logement_id, properties(nom)"
     )
     .gte("date_fin", today)
     .order("date_debut", { ascending: true });
@@ -58,6 +59,7 @@ export async function getReservationsData(
       telephone_voyageur: string | null;
       date_debut: string;
       date_fin: string;
+      nombre_personnes: number | null;
       logement_id: string;
       properties: { nom: string } | { nom: string }[] | null;
     }) => {
@@ -71,6 +73,7 @@ export async function getReservationsData(
         telephone_voyageur: r.telephone_voyageur ?? "",
         date_debut: r.date_debut ?? "",
         date_fin: r.date_fin ?? "",
+        nombre_personnes: r.nombre_personnes ?? null,
       };
     }
   );
