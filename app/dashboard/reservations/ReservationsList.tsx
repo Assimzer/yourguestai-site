@@ -354,7 +354,7 @@ export default function ReservationsList({
             type="text"
             value={newNomVoyageur}
             onChange={(e) => setNewNomVoyageur(e.target.value)}
-            placeholder="Nom du voyageur (optionnel)"
+            placeholder="Ex : Paul, 4 adultes 2 enfants"
             className="rounded-lg border border-night-600 bg-night-800 px-3 py-2 text-sm text-white placeholder:text-mist-500"
           />
           <input
@@ -586,7 +586,7 @@ export default function ReservationsList({
                   <input
                     type="text"
                     defaultValue={r.nom_voyageur}
-                    placeholder="Nom du voyageur (optionnel)"
+                    placeholder="Ex : Paul, 4 adultes 2 enfants"
                     onBlur={(e) => updateName(r, e.target.value)}
                     className="flex-1 rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
                   />
