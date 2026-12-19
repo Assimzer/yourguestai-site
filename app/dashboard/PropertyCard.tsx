@@ -210,7 +210,7 @@ export default function PropertyCard({
   }
 
   const icalExportUrl = icalExportToken
-    ? `${process.env.NEXT_PUBLIC_URL || ""}/api/ical-export/${icalExportToken}`
+    ? `${process.env.NEXT_PUBLIC_URL || ""}/api/ical-export/${icalExportToken}.ics`
     : null;
 
   async function handleRename() {

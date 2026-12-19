@@ -22,10 +22,14 @@ export async function GET(
   _request: Request,
   { params }: { params: { token: string } }
 ) {
+  // Outlook exige une URL se terminant par .ics pour accepter l'abonnement ;
+  // le token reste le meme, on retire juste le suffixe ajoute cote client.
+  const token = params.token.replace(/\.ics$/i, "");
+
   const { data: property } = await supabase
     .from("properties")
     .select("id, nom")
-    .eq("ical_export_token", params.token)
+    .eq("ical_export_token", token)
     .single();
 
   if (!property) {
