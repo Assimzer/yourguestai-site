@@ -17,12 +17,15 @@ export default async function ComptePage({
   const { data: host } = await supabase
     .from("hosts")
     .select(
-      "email, statut_abonnement, created_at, logements_quantity, stripe_customer_id, nom_complet, telephone, nom_conciergerie"
+      "email, statut_abonnement, subscription_status, created_at, logements_quantity, stripe_customer_id, nom_complet, telephone, nom_conciergerie"
     )
     .eq("id", user!.id)
     .single();
 
-  const hasStripeSubscription = Boolean(host?.stripe_customer_id);
+  // Un abonnement "canceled" côté Stripe est définitif : impossible à gérer
+  // via le portail client, il faut en recréer un nouveau (cf. SubscribeButton).
+  const hasActiveSubscription =
+    Boolean(host?.stripe_customer_id) && host?.subscription_status !== "canceled";
   const hasUnlimitedAccess = host?.statut_abonnement === "illimite";
 
   return (
@@ -74,7 +77,7 @@ export default async function ComptePage({
 
       {!hasUnlimitedAccess && (
         <div className="mt-6 max-w-md">
-          {hasStripeSubscription ? (
+          {hasActiveSubscription ? (
             <ManageSubscriptionButton />
           ) : (
             <SubscribeButton />
