@@ -42,7 +42,9 @@ export async function GET(
 
   const { data: reservations } = await supabase
     .from("reservations")
-    .select("cle_unique, date_debut, date_fin, nom_voyageur, telephone_voyageur")
+    .select(
+      "cle_unique, date_debut, date_fin, nom_voyageur, telephone_voyageur, nombre_personnes"
+    )
     .eq("logement_id", property.id);
 
   const now =
@@ -54,7 +56,10 @@ export async function GET(
   const events = (reservations ?? [])
     .filter((r) => r.date_debut && r.date_fin)
     .map((r) => {
-      const summary = escapeIcsText(r.nom_voyageur?.trim() || "Réservation");
+      const baseSummary = r.nom_voyageur?.trim() || "Réservation";
+      const summary = escapeIcsText(
+        r.nombre_personnes ? `${baseSummary} (${r.nombre_personnes} pers.)` : baseSummary
+      );
       const uid = `${r.cle_unique}@yourguestai.com`;
 
       const descriptionLines = [
