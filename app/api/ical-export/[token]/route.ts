@@ -1,5 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 
+// Empeche Next.js de mettre en cache les appels fetch (utilises en interne
+// par le client Supabase) : sans ça, le calendrier exporté peut rester figé
+// sur les données de la toute première requête au lieu de refléter les
+// modifications de réservations.
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 // Route publique (pas de session hote) : Outlook ne peut pas envoyer de
 // cookie/jeton d'auth pour un abonnement calendrier, donc l'acces est
 // protege uniquement par le jeton aleatoire dans l'URL (properties.ical_export_token),
