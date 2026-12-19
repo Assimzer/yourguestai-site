@@ -14,6 +14,16 @@ function toIcsDate(isoDate: string) {
   return isoDate.replaceAll("-", "").slice(0, 8);
 }
 
+// Les clients calendrier (Outlook, Google) resument la plage d'un evenement
+// "journee entiere" par son dernier jour OCCUPE (29/12 -> 31/12 pour un
+// depart le 1er janvier), ce qui peut preter a confusion pour quelqu'un qui
+// doit savoir a partir de quand le logement est libre. On ecrit donc la
+// vraie date de depart explicitement dans le titre et la description.
+function formatDateFr(isoDate: string) {
+  const [year, month, day] = isoDate.slice(0, 10).split("-");
+  return `${day}/${month}/${year}`;
+}
+
 function escapeIcsText(text: string) {
   return text
     .replace(/\\/g, "\\\\")
@@ -57,12 +67,16 @@ export async function GET(
     .filter((r) => r.date_debut && r.date_fin)
     .map((r) => {
       const baseSummary = r.nom_voyageur?.trim() || "Réservation";
+      const summaryWithCount = r.nombre_personnes
+        ? `${baseSummary} (${r.nombre_personnes} pers.)`
+        : baseSummary;
       const summary = escapeIcsText(
-        r.nombre_personnes ? `${baseSummary} (${r.nombre_personnes} pers.)` : baseSummary
+        `${summaryWithCount} - Départ ${formatDateFr(r.date_fin)}`
       );
       const uid = `${r.cle_unique}@yourguestai.com`;
 
       const descriptionLines = [
+        `Départ : ${formatDateFr(r.date_fin)}`,
         r.telephone_voyageur?.trim()
           ? `Téléphone voyageur : ${r.telephone_voyageur.trim()}`
           : null,
