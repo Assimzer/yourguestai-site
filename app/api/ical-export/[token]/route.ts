@@ -69,7 +69,7 @@ export async function GET(
     "VERSION:2.0",
     "PRODID:-//YourGuestAI//Reservations//FR",
     "CALSCALE:GREGORIAN",
-    `X-WR-CALNAME:${escapeIcsText(property.nom)} — Réservations`,
+    `X-WR-CALNAME:${escapeIcsText(property.nom)} - Reservations`,
     events,
     "END:VCALENDAR",
   ]
