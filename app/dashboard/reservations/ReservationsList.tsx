@@ -56,6 +56,8 @@ export default function ReservationsList({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -200,6 +202,46 @@ export default function ReservationsList({
       alert("Échec de la suppression. Réessayez dans un instant.");
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAllFiltered() {
+    setSelectedIds((prev) => {
+      const allSelected = filtered.length > 0 && filtered.every((r) => prev.has(r.id));
+      return allSelected ? new Set() : new Set(filtered.map((r) => r.id));
+    });
+  }
+
+  async function bulkDelete() {
+    if (selectedIds.size === 0) return;
+    const confirmed = window.confirm(
+      `Supprimer ${selectedIds.size} réservation(s) ? Cette action est définitive.`
+    );
+    if (!confirmed) return;
+
+    setBulkDeleting(true);
+    try {
+      const res = await fetch("/api/reservations/bulk-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedIds) }),
+      });
+      if (!res.ok) throw new Error();
+      setReservations((prev) => prev.filter((r) => !selectedIds.has(r.id)));
+      setSelectedIds(new Set());
+    } catch {
+      alert("Échec de la suppression groupée. Réessayez dans un instant.");
+    } finally {
+      setBulkDeleting(false);
     }
   }
 
@@ -408,6 +450,43 @@ export default function ReservationsList({
         )}
       </div>
 
+      {view === "liste" && filtered.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-night-600 bg-night-900 p-4">
+          <label className="flex items-center gap-2 text-sm text-mist-300">
+            <input
+              type="checkbox"
+              checked={filtered.every((r) => selectedIds.has(r.id))}
+              onChange={toggleSelectAllFiltered}
+              className="h-4 w-4 rounded border-night-600 bg-night-800"
+            />
+            Tout sélectionner ({filtered.length})
+          </label>
+
+          {selectedIds.size > 0 && (
+            <>
+              <span className="text-sm text-mist-400">
+                {selectedIds.size} sélectionnée(s)
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className="text-xs text-mist-400 underline hover:text-white"
+              >
+                Désélectionner tout
+              </button>
+              <button
+                type="button"
+                onClick={bulkDelete}
+                disabled={bulkDeleting}
+                className="ml-auto rounded-lg border border-warn px-3 py-1.5 text-xs font-medium text-warn transition hover:bg-warn/10 disabled:opacity-50"
+              >
+                {bulkDeleting ? "Suppression…" : "🗑 Supprimer la sélection"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {view === "calendrier" ? (
         <CalendarView reservations={calendarReservations} />
       ) : filtered.length === 0 ? (
@@ -425,7 +504,15 @@ export default function ReservationsList({
                 className="rounded-2xl border border-night-600 bg-night-900 p-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(r.id)}
+                      onChange={() => toggleSelect(r.id)}
+                      className="mt-1 h-4 w-4 rounded border-night-600 bg-night-800"
+                      aria-label="Sélectionner la réservation"
+                    />
+                    <div>
                     <p className="font-display text-sm text-white">{r.logement}</p>
                     <div className="mt-1.5 flex items-center gap-2 text-xs text-mist-400">
                       <label className="flex items-center gap-1">
@@ -446,6 +533,7 @@ export default function ReservationsList({
                           className="rounded-lg border border-night-600 bg-night-950 px-2 py-1 text-xs text-white focus:border-porch-500 focus:outline-none"
                         />
                       </label>
+                    </div>
                     </div>
                   </div>
 
