@@ -15,7 +15,11 @@ function toIcsDate(isoDate: string) {
 }
 
 function escapeIcsText(text: string) {
-  return text.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  return text
+    .replace(/\\/g, "\\\\")
+    .replace(/,/g, "\\,")
+    .replace(/;/g, "\\;")
+    .replace(/\n/g, "\\n");
 }
 
 export async function GET(
@@ -28,7 +32,7 @@ export async function GET(
 
   const { data: property } = await supabase
     .from("properties")
-    .select("id, nom")
+    .select("id, nom, adresse")
     .eq("ical_export_token", token)
     .single();
 
@@ -38,7 +42,7 @@ export async function GET(
 
   const { data: reservations } = await supabase
     .from("reservations")
-    .select("cle_unique, date_debut, date_fin, nom_voyageur")
+    .select("cle_unique, date_debut, date_fin, nom_voyageur, telephone_voyageur")
     .eq("logement_id", property.id);
 
   const now =
@@ -52,6 +56,15 @@ export async function GET(
     .map((r) => {
       const summary = escapeIcsText(r.nom_voyageur?.trim() || "Réservation");
       const uid = `${r.cle_unique}@yourguestai.com`;
+
+      const descriptionLines = [
+        r.telephone_voyageur?.trim()
+          ? `Téléphone voyageur : ${r.telephone_voyageur.trim()}`
+          : null,
+        property.adresse ? `Adresse : ${property.adresse}` : null,
+      ].filter(Boolean);
+      const description = escapeIcsText(descriptionLines.join("\n"));
+
       return [
         "BEGIN:VEVENT",
         `UID:${uid}`,
@@ -59,8 +72,11 @@ export async function GET(
         `DTSTART;VALUE=DATE:${toIcsDate(r.date_debut)}`,
         `DTEND;VALUE=DATE:${toIcsDate(r.date_fin)}`,
         `SUMMARY:${summary}`,
+        description ? `DESCRIPTION:${description}` : null,
         "END:VEVENT",
-      ].join("\r\n");
+      ]
+        .filter(Boolean)
+        .join("\r\n");
     })
     .join("\r\n");
 
