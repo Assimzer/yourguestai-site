@@ -51,8 +51,7 @@ export default function PropertyCard({
   const [toggling, setToggling] = useState(false);
   const [savingIcal, setSavingIcal] = useState(false);
   const [icalSaved, setIcalSaved] = useState(false);
-  const [syncingIcal, setSyncingIcal] = useState(false);
-  const [syncResult, setSyncResult] = useState<"ok" | "error" | null>(null);
+  const [icalMode, setIcalMode] = useState<"import" | "export">("import");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
@@ -193,20 +192,6 @@ export default function PropertyCard({
 
     setSavingIcal(false);
     if (res.ok) setIcalSaved(true);
-  }
-
-  async function handleForceSync() {
-    setSyncingIcal(true);
-    setSyncResult(null);
-
-    const res = await fetch("/api/sync-ical", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ property_id: property.id }),
-    });
-
-    setSyncingIcal(false);
-    setSyncResult(res.ok ? "ok" : "error");
   }
 
   async function handleGenerateIcalExport() {
@@ -400,11 +385,36 @@ export default function PropertyCard({
         </p>
       )}
 
-      <form onSubmit={handleIcalSubmit} className="mt-5 flex flex-col gap-2">
-        <label className="text-xs text-mist-400">
-          Lien iCal (Airbnb, Booking...)
-        </label>
-        <div className="flex gap-2">
+      <div className="mt-5 inline-flex items-center gap-1 self-start rounded-full border border-night-600 bg-night-900 p-1">
+        <button
+          type="button"
+          onClick={() => setIcalMode("import")}
+          className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+            icalMode === "import"
+              ? "bg-porch-500 text-night-950"
+              : "text-mist-400 hover:text-white"
+          }`}
+        >
+          Importer (Airbnb, Booking...)
+        </button>
+        <button
+          type="button"
+          onClick={() => setIcalMode("export")}
+          className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+            icalMode === "export"
+              ? "bg-porch-500 text-night-950"
+              : "text-mist-400 hover:text-white"
+          }`}
+        >
+          Exporter (Outlook, Google)
+        </button>
+      </div>
+
+      {icalMode === "import" && (
+        <form onSubmit={handleIcalSubmit} className="mt-3 flex flex-col gap-2">
+          <label className="text-xs text-mist-400">
+            Lien iCal à importer
+          </label>
           <input
             type="url"
             value={icalUrl}
@@ -413,41 +423,21 @@ export default function PropertyCard({
               setIcalSaved(false);
             }}
             placeholder="https://www.airbnb.fr/calendar/ical/..."
-            className="flex-1 rounded-lg border border-night-600 bg-night-800 px-3 py-2 font-mono text-xs text-white placeholder:text-mist-500 focus:border-porch-500"
+            className="rounded-lg border border-night-600 bg-night-800 px-3 py-2 font-mono text-xs text-white placeholder:text-mist-500 focus:border-porch-500"
           />
           <button
             type="submit"
             disabled={savingIcal || !icalUrl}
-            className="rounded-lg bg-night-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-night-700/60 disabled:opacity-60"
+            className="self-start rounded-lg bg-night-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-night-700/60 disabled:opacity-60"
           >
-            {savingIcal ? "..." : "Enregistrer"}
+            {savingIcal ? "Synchronisation..." : "🔄 Forcer la synchronisation"}
           </button>
-        </div>
-        {icalSaved && <p className="text-xs text-ok">Calendrier connecté.</p>}
-        {icalUrl && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleForceSync}
-              disabled={syncingIcal}
-              className="self-start rounded-lg border border-night-600 px-3 py-1.5 text-xs font-medium text-mist-300 transition hover:bg-night-800 disabled:opacity-60"
-            >
-              {syncingIcal ? "Synchro en cours..." : "🔄 Forcer la synchro"}
-            </button>
-            {syncResult === "ok" && (
-              <span className="text-xs text-ok">Synchro déclenchée.</span>
-            )}
-            {syncResult === "error" && (
-              <span className="text-xs text-warn">Échec de la synchro.</span>
-            )}
-          </div>
-        )}
-      </form>
+          {icalSaved && <p className="text-xs text-ok">Calendrier synchronisé.</p>}
+        </form>
+      )}
 
-      <div className="mt-4 flex flex-col gap-2">
-        <span className="text-xs text-mist-400">
-          Exporter vers Outlook / Google Calendar
-        </span>
+      {icalMode === "export" && (
+      <div className="mt-3 flex flex-col gap-2">
         {icalExportUrl ? (
           <div className="flex gap-2">
             <input
@@ -486,6 +476,7 @@ export default function PropertyCard({
           </p>
         )}
       </div>
+      )}
 
       <label className="mt-4 flex flex-col gap-1">
         <span className="text-xs text-mist-400">
