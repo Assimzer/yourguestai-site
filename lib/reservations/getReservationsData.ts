@@ -34,7 +34,7 @@ export async function getReservationsData(
     .select(
       "id, cle_unique, nom_voyageur, telephone_voyageur, date_debut, date_fin, logement_id, properties(nom)"
     )
-    .order("date_debut", { ascending: true });
+    .order("date_debut", { ascending: false });
 
   if (error) {
     return {
