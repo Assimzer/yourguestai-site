@@ -1,6 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import Logo from "../../components/Logo";
 
+// Empeche Next.js de mettre en cache les appels fetch (utilises en interne
+// par le client Supabase) : sans ça, la page peut rester figée sur les
+// informations du logement au moment du premier chargement au lieu de
+// refléter les modifications faites depuis le dashboard.
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 // Client service_role : cette page est publique (pas de session hote), donc
 // on ne peut pas passer par le client scope-utilisateur habituel. On
 // contourne les RLS volontairement, mais uniquement pour lire un unique
