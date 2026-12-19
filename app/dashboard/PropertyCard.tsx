@@ -51,6 +51,8 @@ export default function PropertyCard({
   const [toggling, setToggling] = useState(false);
   const [savingIcal, setSavingIcal] = useState(false);
   const [icalSaved, setIcalSaved] = useState(false);
+  const [syncingIcal, setSyncingIcal] = useState(false);
+  const [syncResult, setSyncResult] = useState<"ok" | "error" | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
@@ -188,6 +190,20 @@ export default function PropertyCard({
 
     setSavingIcal(false);
     if (res.ok) setIcalSaved(true);
+  }
+
+  async function handleForceSync() {
+    setSyncingIcal(true);
+    setSyncResult(null);
+
+    const res = await fetch("/api/sync-ical", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ property_id: property.id }),
+    });
+
+    setSyncingIcal(false);
+    setSyncResult(res.ok ? "ok" : "error");
   }
 
   async function handleRename() {
@@ -386,6 +402,24 @@ export default function PropertyCard({
           </button>
         </div>
         {icalSaved && <p className="text-xs text-ok">Calendrier connecté.</p>}
+        {icalUrl && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleForceSync}
+              disabled={syncingIcal}
+              className="self-start rounded-lg border border-night-600 px-3 py-1.5 text-xs font-medium text-mist-300 transition hover:bg-night-800 disabled:opacity-60"
+            >
+              {syncingIcal ? "Synchro en cours..." : "🔄 Forcer la synchro"}
+            </button>
+            {syncResult === "ok" && (
+              <span className="text-xs text-ok">Synchro déclenchée.</span>
+            )}
+            {syncResult === "error" && (
+              <span className="text-xs text-warn">Échec de la synchro.</span>
+            )}
+          </div>
+        )}
       </form>
 
       <label className="mt-4 flex flex-col gap-1">
