@@ -65,6 +65,9 @@ export default function PropertyCard({
   const [linkCopied, setLinkCopied] = useState(false);
   const [guideLinkCopied, setGuideLinkCopied] = useState(false);
   const [codeLogement, setCodeLogement] = useState(property.code_logement);
+  const [icalExportToken, setIcalExportToken] = useState<string | null>(null);
+  const [generatingIcalExport, setGeneratingIcalExport] = useState(false);
+  const [icalExportLinkCopied, setIcalExportLinkCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [confirmingRegenerate, setConfirmingRegenerate] = useState(false);
   const [regenerateError, setRegenerateError] = useState<string | null>(null);
@@ -205,6 +208,25 @@ export default function PropertyCard({
     setSyncingIcal(false);
     setSyncResult(res.ok ? "ok" : "error");
   }
+
+  async function handleGenerateIcalExport() {
+    setGeneratingIcalExport(true);
+    try {
+      const res = await fetch("/api/ical-export-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ property_id: property.id }),
+      });
+      const data = await res.json();
+      if (res.ok) setIcalExportToken(data.token);
+    } finally {
+      setGeneratingIcalExport(false);
+    }
+  }
+
+  const icalExportUrl = icalExportToken
+    ? `${process.env.NEXT_PUBLIC_URL || ""}/api/ical-export/${icalExportToken}`
+    : null;
 
   async function handleRename() {
     const trimmed = nomDraft.trim();
@@ -421,6 +443,49 @@ export default function PropertyCard({
           </div>
         )}
       </form>
+
+      <div className="mt-4 flex flex-col gap-2">
+        <span className="text-xs text-mist-400">
+          Exporter vers Outlook / Google Calendar
+        </span>
+        {icalExportUrl ? (
+          <div className="flex gap-2">
+            <input
+              readOnly
+              value={icalExportUrl}
+              onFocus={(e) => e.target.select()}
+              className="flex-1 rounded-lg border border-night-600 bg-night-800 px-3 py-2 font-mono text-xs text-white"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(icalExportUrl);
+                setIcalExportLinkCopied(true);
+                setTimeout(() => setIcalExportLinkCopied(false), 2000);
+              }}
+              className="rounded-lg bg-night-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-night-700/60"
+            >
+              {icalExportLinkCopied ? "Copié !" : "Copier"}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleGenerateIcalExport}
+            disabled={generatingIcalExport}
+            className="self-start rounded-lg border border-night-600 px-3 py-1.5 text-xs font-medium text-mist-300 transition hover:bg-night-800 disabled:opacity-60"
+          >
+            {generatingIcalExport ? "..." : "Générer le lien d'export"}
+          </button>
+        )}
+        {icalExportUrl && (
+          <p className="text-xs text-mist-500">
+            Colle ce lien dans Outlook (Paramètres → Calendrier → Ajouter un
+            calendrier → S&apos;abonner depuis le web) pour voir tes
+            réservations de ce logement sur ton calendrier.
+          </p>
+        )}
+      </div>
 
       <label className="mt-4 flex flex-col gap-1">
         <span className="text-xs text-mist-400">

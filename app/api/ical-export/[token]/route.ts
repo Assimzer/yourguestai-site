@@ -1,0 +1,81 @@
+import { createClient } from "@supabase/supabase-js";
+
+// Route publique (pas de session hote) : Outlook ne peut pas envoyer de
+// cookie/jeton d'auth pour un abonnement calendrier, donc l'acces est
+// protege uniquement par le jeton aleatoire dans l'URL (properties.ical_export_token),
+// jamais par le code_logement (qui lui est partage avec les voyageurs et
+// ne doit pas donner acces a tout le calendrier de reservations).
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
+
+function toIcsDate(isoDate: string) {
+  return isoDate.replaceAll("-", "").slice(0, 8);
+}
+
+function escapeIcsText(text: string) {
+  return text.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;");
+}
+
+export async function GET(
+  _request: Request,
+  { params }: { params: { token: string } }
+) {
+  const { data: property } = await supabase
+    .from("properties")
+    .select("id, nom")
+    .eq("ical_export_token", params.token)
+    .single();
+
+  if (!property) {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const { data: reservations } = await supabase
+    .from("reservations")
+    .select("cle_unique, date_debut, date_fin, nom_voyageur")
+    .eq("logement_id", property.id);
+
+  const now =
+    new Date()
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .split(".")[0] + "Z";
+
+  const events = (reservations ?? [])
+    .filter((r) => r.date_debut && r.date_fin)
+    .map((r) => {
+      const summary = escapeIcsText(r.nom_voyageur?.trim() || "Réservation");
+      const uid = `${r.cle_unique}@yourguestai.com`;
+      return [
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        `DTSTAMP:${now}`,
+        `DTSTART;VALUE=DATE:${toIcsDate(r.date_debut)}`,
+        `DTEND;VALUE=DATE:${toIcsDate(r.date_fin)}`,
+        `SUMMARY:${summary}`,
+        "END:VEVENT",
+      ].join("\r\n");
+    })
+    .join("\r\n");
+
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//YourGuestAI//Reservations//FR",
+    "CALSCALE:GREGORIAN",
+    `X-WR-CALNAME:${escapeIcsText(property.nom)} — Réservations`,
+    events,
+    "END:VCALENDAR",
+  ]
+    .filter(Boolean)
+    .join("\r\n");
+
+  return new Response(ics, {
+    headers: {
+      "Content-Type": "text/calendar; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
