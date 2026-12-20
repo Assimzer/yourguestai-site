@@ -10,6 +10,7 @@ export async function POST(request: Request) {
     property_id,
     cle_unique,
     nom_voyageur,
+    telephone_voyageur,
     date_debut,
     date_fin,
     nombre_personnes,
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
 
   const update: Record<string, string | number | null> = {};
   if (typeof nom_voyageur === "string") update.nom_voyageur = nom_voyageur.trim();
+  if (typeof telephone_voyageur === "string")
+    update.telephone_voyageur = telephone_voyageur.trim();
   if (typeof date_debut === "string" && date_debut) update.date_debut = date_debut;
   if (typeof date_fin === "string" && date_fin) update.date_fin = date_fin;
   if (nombre_personnes === null) update.nombre_personnes = null;

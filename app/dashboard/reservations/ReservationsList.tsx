@@ -138,6 +138,11 @@ export default function ReservationsList({
     await updateReservation(r, { description });
   }
 
+  async function updateTelephone(r: Reservation, telephone: string) {
+    if (telephone === r.telephone_voyageur) return;
+    await updateReservation(r, { telephone_voyageur: telephone });
+  }
+
   async function updateNombrePersonnes(r: Reservation, value: string) {
     const nombre = value === "" ? null : Math.max(1, Math.trunc(Number(value)));
     if (nombre === r.nombre_personnes) return;
@@ -169,7 +174,12 @@ export default function ReservationsList({
     patch: Partial<
       Pick<
         Reservation,
-        "nom_voyageur" | "date_debut" | "date_fin" | "nombre_personnes" | "description"
+        | "nom_voyageur"
+        | "telephone_voyageur"
+        | "date_debut"
+        | "date_fin"
+        | "nombre_personnes"
+        | "description"
       >
     >
   ) {
@@ -609,6 +619,14 @@ export default function ReservationsList({
                     className="w-20 rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
                   />
                 </div>
+
+                <input
+                  type="tel"
+                  defaultValue={r.telephone_voyageur}
+                  placeholder="Téléphone du voyageur (optionnel)"
+                  onBlur={(e) => updateTelephone(r, e.target.value)}
+                  className="mt-2 w-full rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
+                />
 
                 <input
                   type="text"
