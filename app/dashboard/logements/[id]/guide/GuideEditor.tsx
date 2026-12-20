@@ -75,6 +75,45 @@ export default function GuideEditor({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const addressDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [listingUrl, setListingUrl] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [imported, setImported] = useState<{
+    nom: string;
+    description: string;
+    ville: string;
+    photos: string[];
+    capacite: number | null;
+  } | null>(null);
+
+  async function handleImportListing() {
+    setImporting(true);
+    setImportError("");
+    try {
+      const res = await fetch("/api/import-listing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ property_id: propertyId, listing_url: listingUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setImportError(data.error ?? "Échec de l'import.");
+        return;
+      }
+      setImported(data);
+      setFields((prev) => ({
+        ...prev,
+        ville: data.ville || prev.ville,
+        photo_url: data.photos?.[0] || prev.photo_url,
+      }));
+      setSaved(false);
+    } catch {
+      setImportError("Échec de l'import. Vérifie le lien et réessaie.");
+    } finally {
+      setImporting(false);
+    }
+  }
+
   useEffect(() => {
     setLoading(true);
     setError("");
@@ -306,6 +345,60 @@ export default function GuideEditor({
           {error}
         </p>
       )}
+
+      {/* Section : Import Airbnb */}
+      <Section title="⬇️ Importer depuis Airbnb">
+        <p className="text-xs text-mist-500">
+          Colle le lien de ton annonce Airbnb publique : la ville et la photo de couverture seront
+          remplies automatiquement, et le reste (description, photos) s&apos;affichera ci-dessous
+          pour que tu puisses le copier-coller dans les bons champs.
+        </p>
+        <div className="flex gap-2">
+          <input
+            type="url"
+            value={listingUrl}
+            onChange={(e) => setListingUrl(e.target.value)}
+            placeholder="https://www.airbnb.fr/rooms/…"
+            className="flex-1 rounded-lg border border-night-600 bg-night-800 px-3 py-2.5 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleImportListing}
+            disabled={importing || !listingUrl}
+            className="shrink-0 rounded-lg bg-porch-500 px-4 py-2.5 text-sm font-semibold text-night-950 transition hover:brightness-110 disabled:opacity-50"
+          >
+            {importing ? "Import…" : "Importer"}
+          </button>
+        </div>
+        {importError && <p className="text-xs text-warn">{importError}</p>}
+
+        {imported && (
+          <div className="rounded-lg border border-night-600 bg-night-950 p-4 text-xs text-mist-300">
+            <p className="mb-2 font-semibold text-white">
+              Référence Airbnb — {imported.nom}
+              {imported.capacite ? ` · ${imported.capacite} voyageurs max` : ""}
+            </p>
+            <p className="mb-3 whitespace-pre-wrap select-text">{imported.description}</p>
+            {imported.photos.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {imported.photos.map((url) => (
+                  <img
+                    key={url}
+                    src={url}
+                    alt="Photo Airbnb"
+                    className="h-16 w-24 cursor-pointer rounded-lg object-cover transition hover:opacity-80"
+                    title="Cliquer pour utiliser comme photo de couverture"
+                    onClick={() => {
+                      setFields((prev) => ({ ...prev, photo_url: url }));
+                      setSaved(false);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Section>
 
       {/* Section : Localisation */}
       <Section title="📍 Localisation & photo">
