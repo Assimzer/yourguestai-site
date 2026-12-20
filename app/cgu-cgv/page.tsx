@@ -57,12 +57,36 @@ export default function CguCgvPage() {
             5. Responsabilité
           </h2>
           <p className="mt-2">
+            L&apos;hôte est seul responsable des informations qu&apos;il
+            choisit de renseigner dans la fiche de son logement (y compris
+            les codes d&apos;accès, instructions d&apos;entrée, et toute
+            information sensible), ainsi que de l&apos;appréciation du
+            niveau d&apos;information adapté à son logement.
+          </p>
+          <p className="mt-2">
+            YOURGUESTAI est tenu à une obligation de moyens : mettre en
+            œuvre les mesures raisonnables pour que LÉO identifie
+            correctement les voyageurs avant de communiquer une information
+            sensible, et pour éviter les erreurs d&apos;interprétation.
+          </p>
+          <p className="mt-2">
             Si une erreur résulte d&apos;une information erronée ou obsolète
-            renseignée par l&apos;hôte, la responsabilité lui incombe. Si
-            l&apos;erreur résulte d&apos;un dysfonctionnement de LÉO lui-même
-            (mauvaise interprétation ou information inventée), la
-            responsabilité incombe à YOURGUESTAI, qui s&apos;engage à
-            corriger le dysfonctionnement signalé dans les meilleurs délais.
+            renseignée par l&apos;hôte, la responsabilité lui incombe
+            exclusivement.
+          </p>
+          <p className="mt-2">
+            Si une erreur est directement et exclusivement imputable à un
+            dysfonctionnement avéré de LÉO (mauvaise interprétation ou
+            information inventée, à l&apos;exclusion de toute utilisation
+            frauduleuse par un tiers, cas de force majeure, ou fait
+            d&apos;un tiers), la responsabilité de YOURGUESTAI envers
+            l&apos;hôte est limitée aux montants effectivement versés par ce
+            dernier au cours des 12 mois précédant l&apos;incident, et
+            exclut en tout état de cause tout dommage indirect (perte de
+            revenus locatifs, vol, cambriolage, dégradation du logement,
+            préjudice de réputation). YOURGUESTAI s&apos;engage par ailleurs
+            à corriger le dysfonctionnement signalé dans les meilleurs
+            délais.
           </p>
         </section>
 
