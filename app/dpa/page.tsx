@@ -218,6 +218,14 @@ export default function DpaPage() {
             pour permettre au Responsable de remplir ses obligations de
             notification au titre des articles 33 et 34 du RGPD.
           </p>
+          <p className="mt-2">
+            Constitue notamment une violation de données au sens du présent
+            article la divulgation par LÉO d&apos;une information sensible
+            (ex : code d&apos;accès, adresse précise, instructions
+            d&apos;entrée) à une personne non valablement identifiée comme
+            voyageur légitime de la réservation concernée, résultant d&apos;un
+            dysfonctionnement avéré de LÉO.
+          </p>
         </section>
 
         <section>
