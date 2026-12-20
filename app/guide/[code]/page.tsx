@@ -20,7 +20,7 @@ const supabase = createClient(
 );
 
 const PUBLIC_COLUMNS =
-  "id, nom, ville, adresse, photo_url, brand_logo_url, brand_color, checkin_heure, checkout_heure, instructions_arrivee, code_acces, wifi_nom, wifi_code, parking_info, parking_photo_url, equipements, equipements_photo_url, regles_maison, recommandations, contact_urgence, numero_proprietaire, nom_conciergerie, code_logement";
+  "id, nom, ville, adresse, photo_url, brand_logo_url, brand_color, description_logement, checkin_heure, checkout_heure, instructions_arrivee, code_acces, wifi_nom, wifi_code, parking_info, parking_photo_url, equipements, equipements_photo_url, regles_maison, recommandations, contact_urgence, numero_proprietaire, nom_conciergerie, code_logement";
 
 type PublicGuide = {
   id: string;
@@ -30,6 +30,7 @@ type PublicGuide = {
   photo_url: string | null;
   brand_logo_url: string | null;
   brand_color: string | null;
+  description_logement: string | null;
   checkin_heure: string | null;
   checkout_heure: string | null;
   instructions_arrivee: string | null;
@@ -124,6 +125,12 @@ export default async function PublicGuidePage({
       </div>
 
       <div className="flex flex-col gap-4 px-6 pt-6">
+        {guide.description_logement && (
+          <p className="whitespace-pre-wrap text-sm text-mist-300">
+            {guide.description_logement}
+          </p>
+        )}
+
         <div className="grid grid-cols-2 gap-3">
           <InfoCard label="Arrivée" value={guide.checkin_heure} icon="🕒" />
           <InfoCard label="Départ" value={guide.checkout_heure} icon="🕒" />

@@ -9,6 +9,7 @@ type GuideFields = {
   photo_url: string;
   brand_logo_url: string;
   brand_color: string;
+  description_logement: string;
   checkin_heure: string;
   checkout_heure: string;
   instructions_arrivee: string;
@@ -30,6 +31,7 @@ const EMPTY: GuideFields = {
   photo_url: "",
   brand_logo_url: "",
   brand_color: "",
+  description_logement: "",
   checkin_heure: "",
   checkout_heure: "",
   instructions_arrivee: "",
@@ -105,6 +107,7 @@ export default function GuideEditor({
         ...prev,
         ville: data.ville || prev.ville,
         photo_url: data.photos?.[0] || prev.photo_url,
+        description_logement: data.description || prev.description_logement,
       }));
       setSaved(false);
     } catch {
@@ -130,6 +133,7 @@ export default function GuideEditor({
           photo_url: f.photo_url ?? "",
           brand_logo_url: f.brand_logo_url ?? "",
           brand_color: f.brand_color ?? "",
+          description_logement: f.description_logement ?? "",
           checkin_heure: f.checkin_heure ?? "",
           checkout_heure: f.checkout_heure ?? "",
           instructions_arrivee: f.instructions_arrivee ?? "",
@@ -398,6 +402,21 @@ export default function GuideEditor({
             )}
           </div>
         )}
+      </Section>
+
+      {/* Section : Description */}
+      <Section title="📝 Description du logement">
+        <Field
+          label="Présentation du logement"
+          hint="Visible par le voyageur en haut du livret. Rempli automatiquement par l'import Airbnb ci-dessus, modifiable librement."
+        >
+          <textarea
+            rows={5}
+            value={fields.description_logement}
+            onChange={set("description_logement")}
+            placeholder="Charmante maison lumineuse au centre-ville, à deux pas des commerces…"
+          />
+        </Field>
       </Section>
 
       {/* Section : Localisation */}
