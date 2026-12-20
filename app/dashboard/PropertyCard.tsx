@@ -517,7 +517,7 @@ export default function PropertyCard({
             <button
               type="submit"
               disabled={addingImport || !newImportUrl}
-              className="self-start rounded-lg border border-night-600 px-3 py-1.5 text-xs font-medium text-mist-300 transition hover:bg-night-800 disabled:opacity-60"
+              className="self-start rounded-lg bg-porch-500 px-4 py-2 text-xs font-semibold text-night-950 transition hover:brightness-110 disabled:opacity-60"
             >
               {addingImport ? "Ajout..." : "+ Ajouter ce lien"}
             </button>
