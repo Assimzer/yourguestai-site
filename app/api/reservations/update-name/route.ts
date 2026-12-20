@@ -6,8 +6,15 @@ export async function POST(request: Request) {
   if (isAuthError(auth)) return auth;
   const { supabase, user } = auth;
 
-  const { property_id, cle_unique, nom_voyageur, date_debut, date_fin, nombre_personnes } =
-    await request.json();
+  const {
+    property_id,
+    cle_unique,
+    nom_voyageur,
+    date_debut,
+    date_fin,
+    nombre_personnes,
+    description,
+  } = await request.json();
 
   if (!property_id || !cle_unique) {
     return NextResponse.json({ error: "Paramètres invalides" }, { status: 400 });
@@ -20,6 +27,7 @@ export async function POST(request: Request) {
   if (nombre_personnes === null) update.nombre_personnes = null;
   else if (typeof nombre_personnes === "number")
     update.nombre_personnes = Math.trunc(nombre_personnes);
+  if (typeof description === "string") update.description = description.trim();
 
   if (Object.keys(update).length === 0) {
     return NextResponse.json({ error: "Aucune modification fournie" }, { status: 400 });

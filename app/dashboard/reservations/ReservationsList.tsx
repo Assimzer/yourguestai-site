@@ -13,6 +13,7 @@ type Reservation = {
   date_debut: string;
   date_fin: string;
   nombre_personnes: number | null;
+  description: string;
 };
 
 function formatDate(iso: string) {
@@ -132,6 +133,11 @@ export default function ReservationsList({
     await updateReservation(r, { nom_voyageur: nom });
   }
 
+  async function updateDescription(r: Reservation, description: string) {
+    if (description === r.description) return;
+    await updateReservation(r, { description });
+  }
+
   async function updateNombrePersonnes(r: Reservation, value: string) {
     const nombre = value === "" ? null : Math.max(1, Math.trunc(Number(value)));
     if (nombre === r.nombre_personnes) return;
@@ -161,7 +167,10 @@ export default function ReservationsList({
   async function updateReservation(
     r: Reservation,
     patch: Partial<
-      Pick<Reservation, "nom_voyageur" | "date_debut" | "date_fin" | "nombre_personnes">
+      Pick<
+        Reservation,
+        "nom_voyageur" | "date_debut" | "date_fin" | "nombre_personnes" | "description"
+      >
     >
   ) {
     setReservations((prev) =>
@@ -600,6 +609,14 @@ export default function ReservationsList({
                     className="w-20 rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-sm text-white placeholder:text-mist-500 focus:border-porch-500 focus:outline-none"
                   />
                 </div>
+
+                <input
+                  type="text"
+                  defaultValue={r.description}
+                  placeholder="Note interne (visible uniquement dans le calendrier exporté, jamais par LÉO ni le voyageur)"
+                  onBlur={(e) => updateDescription(r, e.target.value)}
+                  className="mt-2 w-full rounded-lg border border-night-600 bg-night-950 px-3 py-2 text-xs text-mist-300 placeholder:text-mist-600 focus:border-porch-500 focus:outline-none"
+                />
                 {savingId === r.id && (
                   <p className="mt-1.5 text-xs text-mist-500">Enregistrement…</p>
                 )}

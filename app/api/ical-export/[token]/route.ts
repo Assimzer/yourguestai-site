@@ -60,7 +60,7 @@ export async function GET(
   const { data: reservations } = await supabase
     .from("reservations")
     .select(
-      "cle_unique, date_debut, date_fin, nom_voyageur, telephone_voyageur, nombre_personnes"
+      "cle_unique, date_debut, date_fin, nom_voyageur, telephone_voyageur, nombre_personnes, description"
     )
     .eq("logement_id", property.id);
 
@@ -88,6 +88,7 @@ export async function GET(
           ? `Téléphone voyageur : ${r.telephone_voyageur.trim()}`
           : null,
         property.adresse ? `Adresse : ${property.adresse}` : null,
+        r.description?.trim() ? r.description.trim() : null,
       ].filter(Boolean);
       const description = escapeIcsText(descriptionLines.join("\n"));
 
