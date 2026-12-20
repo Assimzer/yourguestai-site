@@ -11,12 +11,15 @@ export const fetchCache = "force-no-store";
 // Flux : navigateur → cette route (vérifie session + ownership) →
 //        webhook n8n sécurisé (interroge Airtable.Reservations) →
 //        réponse enrichie avec le property_id Supabase de chaque logement.
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireUser();
   if (isAuthError(auth)) return auth;
   const { supabase, user } = auth;
 
-  const result = await getReservationsData(supabase, user.id);
+  const { searchParams } = new URL(request.url);
+  const includePast = searchParams.get("include_past") === "1";
+
+  const result = await getReservationsData(supabase, user.id, includePast);
 
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });

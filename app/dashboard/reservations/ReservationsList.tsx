@@ -110,12 +110,16 @@ export default function ReservationsList({
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const [view, setView] = useState<"liste" | "calendrier">("liste");
+  const [includePast, setIncludePast] = useState(false);
 
-  async function load() {
+  async function load(includePastOverride = includePast) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/reservations", { cache: "no-store" });
+      const res = await fetch(
+        `/api/reservations${includePastOverride ? "?include_past=1" : ""}`,
+        { cache: "no-store" }
+      );
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Erreur inconnue");
       setReservations(data.reservations);
@@ -124,6 +128,12 @@ export default function ReservationsList({
     } finally {
       setLoading(false);
     }
+  }
+
+  async function toggleIncludePast() {
+    const next = !includePast;
+    setIncludePast(next);
+    await load(next);
   }
 
   async function updateName(r: Reservation, nom: string) {
@@ -410,8 +420,21 @@ export default function ReservationsList({
     return (
       <div className="flex flex-col gap-6">
         {createSection}
+        <label className="flex w-fit items-center gap-2 text-sm text-mist-300">
+          <input
+            type="checkbox"
+            checked={includePast}
+            onChange={toggleIncludePast}
+            className="h-4 w-4 rounded border-night-600 bg-night-800"
+          />
+          Afficher les réservations passées
+        </label>
         <div className="rounded-2xl border border-dashed border-night-600 px-6 py-12 text-center">
-          <p className="text-sm text-mist-400">Aucune réservation à venir.</p>
+          <p className="text-sm text-mist-400">
+            {includePast
+              ? "Aucune réservation, passée ou à venir."
+              : "Aucune réservation à venir."}
+          </p>
         </div>
       </div>
     );
@@ -449,6 +472,16 @@ export default function ReservationsList({
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="flex items-center gap-2 self-end pb-1.5 text-sm text-mist-300">
+          <input
+            type="checkbox"
+            checked={includePast}
+            onChange={toggleIncludePast}
+            className="h-4 w-4 rounded border-night-600 bg-night-800"
+          />
+          Afficher les passées
         </label>
 
         {view === "liste" && (

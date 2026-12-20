@@ -29,20 +29,27 @@ type Result =
 export async function getReservationsData(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any, "public", any>,
-  _userId: string
+  _userId: string,
+  includePast = false
 ): Promise<Result> {
-  // "Prochaines arrivees et departs" : on exclut les sejours deja termines
-  // (date_fin avant aujourd'hui) pour que le mois en cours apparaisse en
-  // tete de liste plutot que d'anciennes reservations de test/passees.
+  // "Prochaines arrivees et departs" : par defaut on exclut les sejours deja
+  // termines (date_fin avant aujourd'hui) pour que le mois en cours
+  // apparaisse en tete de liste plutot que d'anciennes reservations de
+  // test/passees. `includePast` permet au dashboard d'afficher aussi les
+  // sejours termines a la demande (filtre "Afficher les passees").
   const today = new Date().toISOString().slice(0, 10);
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("reservations")
     .select(
       "id, cle_unique, nom_voyageur, telephone_voyageur, date_debut, date_fin, nombre_personnes, description, logement_id, properties(nom)"
-    )
-    .gte("date_fin", today)
-    .order("date_debut", { ascending: true });
+    );
+
+  if (!includePast) {
+    query = query.gte("date_fin", today);
+  }
+
+  const { data, error } = await query.order("date_debut", { ascending: true });
 
   if (error) {
     return {
