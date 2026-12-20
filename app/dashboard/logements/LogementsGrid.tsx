@@ -17,6 +17,8 @@ type Agent = { id: string; nom: string; telephone_whatsapp: string; actif: boole
 
 type GuideView = { view_count: number; last_viewed_at: string };
 
+type IcalImport = { id: string; property_id: string; label: string; ical_url: string };
+
 export default function LogementsGrid({
   properties,
   agents,
@@ -29,6 +31,7 @@ export default function LogementsGrid({
   // finissait par declencher un 429 RATE_LIMIT_REACHED cote n8n).
   const [countsByLogement, setCountsByLogement] = useState<Record<string, number>>({});
   const [viewsByProperty, setViewsByProperty] = useState<Record<string, GuideView>>({});
+  const [importsByProperty, setImportsByProperty] = useState<Record<string, IcalImport[]>>({});
 
   useEffect(() => {
     fetch("/api/messages", { cache: "no-store" })
@@ -62,7 +65,25 @@ export default function LogementsGrid({
       .catch(() => {
         // Pas bloquant : les cartes s'affichent simplement sans indicateur.
       });
+
+    fetch("/api/ical-imports", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.error || !Array.isArray(data.imports)) return;
+        const map: Record<string, IcalImport[]> = {};
+        for (const i of data.imports as IcalImport[]) {
+          (map[i.property_id] ??= []).push(i);
+        }
+        setImportsByProperty(map);
+      })
+      .catch(() => {
+        // Pas bloquant : les cartes s'affichent simplement sans liens d'import.
+      });
   }, []);
+
+  function handleImportsChange(propertyId: string, imports: IcalImport[]) {
+    setImportsByProperty((prev) => ({ ...prev, [propertyId]: imports }));
+  }
 
   return (
     <div className="mt-8 grid gap-5 sm:grid-cols-2">
@@ -73,6 +94,8 @@ export default function LogementsGrid({
           messageCount={countsByLogement[p.nom] ?? null}
           guideView={viewsByProperty[p.id] ?? null}
           agents={agents}
+          icalImports={importsByProperty[p.id] ?? []}
+          onIcalImportsChange={(imports) => handleImportsChange(p.id, imports)}
         />
       ))}
     </div>

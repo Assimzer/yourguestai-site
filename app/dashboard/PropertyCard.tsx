@@ -18,6 +18,10 @@ type Agent = { id: string; nom: string; telephone_whatsapp: string; actif: boole
 
 type GuideView = { view_count: number; last_viewed_at: string };
 
+type IcalImport = { id: string; property_id: string; label: string; ical_url: string };
+
+const IMPORT_LABELS = ["Airbnb", "Booking.com", "Outlook", "Google", "Autre"];
+
 function formatViewRelative(iso: string) {
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffHours = diffMs / 3_600_000;
@@ -33,6 +37,8 @@ export default function PropertyCard({
   messageCount = null,
   guideView = null,
   agents = [],
+  icalImports = [],
+  onIcalImportsChange,
 }: {
   property: Property;
   // Passe par le parent (un seul fetch groupe via /api/messages) plutot que
@@ -42,16 +48,22 @@ export default function PropertyCard({
   messageCount?: number | null;
   guideView?: GuideView | null;
   agents?: Agent[];
+  icalImports?: IcalImport[];
+  onIcalImportsChange?: (imports: IcalImport[]) => void;
 }) {
   const router = useRouter();
   const [actif, setActif] = useState(property.actif);
   const [demandeAvis, setDemandeAvis] = useState(property.demande_avis);
   const [togglingAvis, setTogglingAvis] = useState(false);
-  const [icalUrl, setIcalUrl] = useState(property.ical_url ?? "");
   const [toggling, setToggling] = useState(false);
-  const [savingIcal, setSavingIcal] = useState(false);
-  const [icalSaved, setIcalSaved] = useState(false);
   const [icalMode, setIcalMode] = useState<"import" | "export">("import");
+  const [newImportLabel, setNewImportLabel] = useState(IMPORT_LABELS[0]);
+  const [newImportUrl, setNewImportUrl] = useState("");
+  const [addingImport, setAddingImport] = useState(false);
+  const [addImportError, setAddImportError] = useState<string | null>(null);
+  const [deletingImportId, setDeletingImportId] = useState<string | null>(null);
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [syncedAll, setSyncedAll] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
@@ -179,19 +191,59 @@ export default function PropertyCard({
     setSavingAgent(false);
   }
 
-  async function handleIcalSubmit(e: React.FormEvent) {
+  async function handleAddImport(e: React.FormEvent) {
     e.preventDefault();
-    setSavingIcal(true);
-    setIcalSaved(false);
+    setAddingImport(true);
+    setAddImportError(null);
 
-    const res = await fetch("/api/connect-ical", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ property_id: property.id, ical_url: icalUrl }),
-    });
+    try {
+      const res = await fetch("/api/ical-imports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          property_id: property.id,
+          label: newImportLabel,
+          ical_url: newImportUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Lien iCal invalide");
 
-    setSavingIcal(false);
-    if (res.ok) setIcalSaved(true);
+      onIcalImportsChange?.([...icalImports, data.import]);
+      setNewImportUrl("");
+    } catch (err) {
+      setAddImportError(err instanceof Error ? err.message : "Erreur inconnue");
+    } finally {
+      setAddingImport(false);
+    }
+  }
+
+  async function handleDeleteImport(importId: string) {
+    setDeletingImportId(importId);
+    try {
+      const res = await fetch(`/api/ical-imports/${importId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+      onIcalImportsChange?.(icalImports.filter((i) => i.id !== importId));
+    } catch {
+      alert("Échec de la suppression. Réessayez dans un instant.");
+    } finally {
+      setDeletingImportId(null);
+    }
+  }
+
+  async function handleSyncAll() {
+    setSyncingAll(true);
+    setSyncedAll(false);
+    try {
+      const res = await fetch("/api/ical-imports/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ property_id: property.id }),
+      });
+      if (res.ok) setSyncedAll(true);
+    } finally {
+      setSyncingAll(false);
+    }
   }
 
   async function handleGenerateIcalExport() {
@@ -411,29 +463,81 @@ export default function PropertyCard({
       </div>
 
       {icalMode === "import" && (
-        <form onSubmit={handleIcalSubmit} className="mt-3 flex flex-col gap-2">
-          <label className="text-xs text-mist-400">
-            Lien iCal à importer
-          </label>
-          <input
-            type="url"
-            value={icalUrl}
-            onChange={(e) => {
-              setIcalUrl(e.target.value);
-              setIcalSaved(false);
-            }}
-            placeholder="https://www.airbnb.fr/calendar/ical/..."
-            className="rounded-lg border border-night-600 bg-night-800 px-3 py-2 font-mono text-xs text-white placeholder:text-mist-500 focus:border-porch-500"
-          />
-          <button
-            type="submit"
-            disabled={savingIcal || !icalUrl}
-            className="self-start rounded-lg bg-night-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-night-700/60 disabled:opacity-60"
-          >
-            {savingIcal ? "Synchronisation..." : "🔄 Forcer la synchronisation"}
-          </button>
-          {icalSaved && <p className="text-xs text-ok">Calendrier synchronisé.</p>}
-        </form>
+        <div className="mt-3 flex flex-col gap-2">
+          {icalImports.length > 0 && (
+            <ul className="flex flex-col gap-1.5">
+              {icalImports.map((imp) => (
+                <li
+                  key={imp.id}
+                  className="flex items-center gap-2 rounded-lg border border-night-600 bg-night-800 px-3 py-2"
+                >
+                  <span className="shrink-0 rounded-full bg-night-700 px-2 py-0.5 text-[11px] font-medium text-mist-300">
+                    {imp.label}
+                  </span>
+                  <span className="flex-1 truncate font-mono text-xs text-mist-400">
+                    {imp.ical_url}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteImport(imp.id)}
+                    disabled={deletingImportId === imp.id}
+                    className="shrink-0 text-xs text-mist-500 hover:text-warn disabled:opacity-60"
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <form onSubmit={handleAddImport} className="flex flex-col gap-2">
+            <div className="flex gap-2">
+              <select
+                value={newImportLabel}
+                onChange={(e) => setNewImportLabel(e.target.value)}
+                className="rounded-lg border border-night-600 bg-night-800 px-2 py-2 text-xs text-white"
+              >
+                {IMPORT_LABELS.map((label) => (
+                  <option key={label} value={label}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="url"
+                value={newImportUrl}
+                onChange={(e) => {
+                  setNewImportUrl(e.target.value);
+                  setAddImportError(null);
+                }}
+                placeholder="https://www.airbnb.fr/calendar/ical/..."
+                className="flex-1 rounded-lg border border-night-600 bg-night-800 px-3 py-2 font-mono text-xs text-white placeholder:text-mist-500 focus:border-porch-500"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={addingImport || !newImportUrl}
+              className="self-start rounded-lg border border-night-600 px-3 py-1.5 text-xs font-medium text-mist-300 transition hover:bg-night-800 disabled:opacity-60"
+            >
+              {addingImport ? "Ajout..." : "+ Ajouter ce lien"}
+            </button>
+            {addImportError && (
+              <p className="text-xs text-warn">{addImportError}</p>
+            )}
+          </form>
+
+          {icalImports.length > 0 && (
+            <button
+              type="button"
+              onClick={handleSyncAll}
+              disabled={syncingAll}
+              className="self-start rounded-lg bg-night-600 px-4 py-2 text-xs font-medium text-white transition hover:bg-night-700/60 disabled:opacity-60"
+            >
+              {syncingAll ? "Synchronisation..." : "🔄 Forcer la synchronisation"}
+            </button>
+          )}
+          {syncedAll && <p className="text-xs text-ok">Calendriers synchronisés.</p>}
+        </div>
       )}
 
       {icalMode === "export" && (
