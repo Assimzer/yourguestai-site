@@ -24,7 +24,7 @@ export default function SignupPage() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/welcome`,
       },
     });
     if (error) {
@@ -42,7 +42,7 @@ export default function SignupPage() {
       email,
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
+        emailRedirectTo: `${window.location.origin}/welcome`,
         // Lu par le trigger Postgres handle_new_host (raw_user_meta_data)
         // pour pré-remplir les colonnes correspondantes de la table hosts.
         data: {
@@ -68,7 +68,7 @@ export default function SignupPage() {
     // email" (qui ferait croire à tort que le compte n'est pas encore
     // utilisable) mais emmener l'hôte dans son tableau de bord.
     if (data.session) {
-      router.push("/dashboard");
+      router.push("/welcome");
       return;
     }
 
