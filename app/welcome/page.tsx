@@ -19,11 +19,30 @@ export default async function WelcomePage() {
     redirect("/login");
   }
 
-  const { data: host } = await supabase
+  let { data: host } = await supabase
     .from("hosts")
     .select("welcome_seen")
     .eq("id", user.id)
     .single();
+
+  // Filet de securite : la ligne "hosts" est censee etre creee par le
+  // trigger Postgres handle_new_host des la creation du compte, mais si
+  // elle manque pour une raison quelconque (trigger non declenche), on la
+  // cree nous-memes plutot que de laisser le compte orphelin et de
+  // masquer silencieusement la page de bienvenue (et l'evenement Meta).
+  if (!host) {
+    const { data: created } = await supabase
+      .from("hosts")
+      .insert({
+        id: user.id,
+        email: user.email,
+        nom_complet: user.user_metadata?.nom_complet ?? null,
+        telephone: user.user_metadata?.telephone ?? null,
+      })
+      .select("welcome_seen")
+      .single();
+    host = created;
+  }
 
   if (!host || host.welcome_seen) {
     redirect("/dashboard");
